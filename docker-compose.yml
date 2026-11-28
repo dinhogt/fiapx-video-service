@@ -195,11 +195,7 @@ services:
     # Reinstala deps no Linux (engines do Prisma) e aplica migrações (F2.1)
     # NPM_TOKEN: leitura do GitHub Packages (@dinhogt/fiapx-contracts)
     command:
-      [
-        'bash',
-        '-lc',
-        'corepack enable && yarn install --immutable && yarn prisma migrate deploy',
-      ]
+      ['bash', '-lc', 'corepack enable && yarn install --immutable && yarn prisma migrate deploy']
     environment:
       DATABASE_URL: postgresql://auth_svc:change-me@postgres:5432/fiapx?schema=auth&connection_limit=5&sslmode=disable
       NPM_TOKEN: ${NPM_TOKEN:-}
@@ -216,11 +212,7 @@ services:
       - ./:/app
     # Reinstala deps no Linux (engines do Prisma) e aplica migrações (F3.1)
     command:
-      [
-        'bash',
-        '-lc',
-        'corepack enable && yarn install --immutable && yarn prisma migrate deploy',
-      ]
+      ['bash', '-lc', 'corepack enable && yarn install --immutable && yarn prisma migrate deploy']
     environment:
       DATABASE_URL: postgresql://video_svc:change-me@postgres:5432/fiapx?schema=video&connection_limit=5&sslmode=disable
       NPM_TOKEN: ${NPM_TOKEN:-}
@@ -283,7 +275,13 @@ services:
       migrate-auth:
         condition: service_completed_successfully
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -318,7 +316,13 @@ services:
       migrate-video:
         condition: service_completed_successfully
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -345,7 +349,13 @@ services:
       localstack:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -378,7 +388,13 @@ services:
       migrate-notification:
         condition: service_completed_successfully
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 10s
       timeout: 5s
       retries: 30

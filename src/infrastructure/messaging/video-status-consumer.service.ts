@@ -1,16 +1,9 @@
-import {
-  DeleteMessageCommand,
-  ReceiveMessageCommand,
-  SQSClient,
-} from '@aws-sdk/client-sqs';
+import { DeleteMessageCommand, ReceiveMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ApplyStatusEventUseCase } from '../../application/apply-status-event.use-case';
 import type { VideoEnv } from '../config/env';
 import { APP_ENV_CONFIG } from '../config/tokens';
-import {
-  readTraceparentFromBody,
-  withMessageTraceparent,
-} from '../observability/trace-context';
+import { readTraceparentFromBody, withMessageTraceparent } from '../observability/trace-context';
 
 const POLL_INTERVAL_MS = 1_000;
 const MAX_MESSAGES = 10;

@@ -169,7 +169,10 @@ describe('VideoStatusConsumerService', () => {
   it('skips messages without body or receipt handle', async () => {
     const apply = { execute: jest.fn() } as unknown as ApplyStatusEventUseCase;
     send.mockResolvedValueOnce({
-      Messages: [{ Body: undefined, ReceiptHandle: 'rh' }, { Body: '{}', ReceiptHandle: undefined }],
+      Messages: [
+        { Body: undefined, ReceiptHandle: 'rh' },
+        { Body: '{}', ReceiptHandle: undefined },
+      ],
     });
 
     await new VideoStatusConsumerService(apply, makeEnv()).drain();

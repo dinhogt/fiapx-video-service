@@ -10,11 +10,7 @@ import type { VideoRepository } from '../domain/ports/video-repository';
 import type { Video } from '../domain/video';
 
 export type ApplyStatusEventResult =
-  | 'applied'
-  | 'ignored'
-  | 'duplicate'
-  | 'invalid_message'
-  | 'video_not_found';
+  'applied' | 'ignored' | 'duplicate' | 'invalid_message' | 'video_not_found';
 
 type StatusMessage = VideoProcessingMessage | VideoProcessedMessage | VideoFailedMessage;
 

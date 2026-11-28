@@ -12,6 +12,7 @@ export default tseslint.config(
       'node_modules/**',
       '.yarn/**',
       'docs/**',
+      'scripts/**',
       '**/*.cjs',
       'eslint.config.mjs',
       'packages/*/jest.config.ts',

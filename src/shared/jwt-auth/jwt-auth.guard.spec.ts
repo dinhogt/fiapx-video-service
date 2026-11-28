@@ -1,9 +1,6 @@
 /* eslint-disable @typescript-eslint/require-await */
 import { Reflector } from '@nestjs/core';
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { AccessTokenVerificationError } from './access-token-verifier';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { IS_PUBLIC_KEY } from './public.decorator';

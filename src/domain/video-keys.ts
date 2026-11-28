@@ -1,7 +1,11 @@
 import type { VideoExtension } from './video-file';
 
 /** B7: raw/{userId}/{videoId}.{ext} — key always defined by the server. */
-export function buildRawInputKey(userId: string, videoId: string, extension: VideoExtension): string {
+export function buildRawInputKey(
+  userId: string,
+  videoId: string,
+  extension: VideoExtension,
+): string {
   return `raw/${userId}/${videoId}.${extension}`;
 }
 

@@ -1,8 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await, @typescript-eslint/unbound-method, @typescript-eslint/no-unsafe-assignment */
-import {
-  DOWNLOAD_URL_TTL_SECONDS,
-  DownloadVideoUseCase,
-} from './download-video.use-case';
+import { DOWNLOAD_URL_TTL_SECONDS, DownloadVideoUseCase } from './download-video.use-case';
 import { Fps } from '../domain/fps';
 import type { PresignedDownloadPort } from '../domain/ports/presigned-download';
 import type { VideoRepository } from '../domain/ports/video-repository';
@@ -13,7 +10,10 @@ import { OUTPUT_TTL_MS } from '../domain/video-view';
 const userId = '11111111-1111-4111-8111-111111111111';
 const videoId = '22222222-2222-4222-8222-222222222222';
 
-function makeCompleted(fileName = 'demo.mp4', completedAt = new Date('2026-11-28T12:00:00.000Z')): Video {
+function makeCompleted(
+  fileName = 'demo.mp4',
+  completedAt = new Date('2026-11-28T12:00:00.000Z'),
+): Video {
   const file = VideoFile.create({
     fileName,
     contentType: 'video/mp4',

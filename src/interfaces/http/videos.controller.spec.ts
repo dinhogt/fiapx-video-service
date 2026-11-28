@@ -30,13 +30,15 @@ function authReq(): AuthenticatedRequest {
   } as unknown as AuthenticatedRequest;
 }
 
-function controller(overrides: {
-  create?: CreateVideoUseCase;
-  confirm?: ConfirmVideoUseCase;
-  list?: ListVideosUseCase;
-  get?: GetVideoUseCase;
-  download?: DownloadVideoUseCase;
-} = {}): VideosController {
+function controller(
+  overrides: {
+    create?: CreateVideoUseCase;
+    confirm?: ConfirmVideoUseCase;
+    list?: ListVideosUseCase;
+    get?: GetVideoUseCase;
+    download?: DownloadVideoUseCase;
+  } = {},
+): VideosController {
   return new VideosController(
     overrides.create ?? ({ execute: jest.fn() } as unknown as CreateVideoUseCase),
     overrides.confirm ?? ({ execute: jest.fn() } as unknown as ConfirmVideoUseCase),

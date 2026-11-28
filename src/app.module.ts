@@ -47,11 +47,7 @@ import {
 import { HealthController } from './interfaces/http/health.controller';
 import { MetricsController } from './interfaces/http/metrics.controller';
 import { VideosController } from './interfaces/http/videos.controller';
-import {
-  JwtAuthGuard,
-  JWT_AUTH_REVOCATION,
-  JWT_AUTH_VERIFIER,
-} from './shared/jwt-auth';
+import { JwtAuthGuard, JWT_AUTH_REVOCATION, JWT_AUTH_VERIFIER } from './shared/jwt-auth';
 
 @Module({})
 export class AppModule implements NestModule {

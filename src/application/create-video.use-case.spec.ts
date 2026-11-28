@@ -20,7 +20,7 @@ function makeRepo(overrides: Partial<VideoRepository> = {}): VideoRepository {
     queueWithOutbox: jest.fn(async () => undefined),
     countOutboxByAggregate: jest.fn(async () => 0),
     listByUser: jest.fn(async () => []),
-      recordInboxAndMaybeUpdate: jest.fn(async () => 'saved' as const),
+    recordInboxAndMaybeUpdate: jest.fn(async () => 'saved' as const),
     ...overrides,
   };
 }
@@ -67,9 +67,7 @@ describe('CreateVideoUseCase (AC-20 / D25 / B7)', () => {
         contentType: 'video/mp4',
         maxSizeBytes: MAX_VIDEO_SIZE_BYTES,
         expiresInSeconds: PRESIGNED_POST_TTL_SECONDS,
-        key: expect.stringMatching(
-          new RegExp(`^raw/${userId}/[0-9a-f-]{36}\\.mp4$`),
-        ),
+        key: expect.stringMatching(new RegExp(`^raw/${userId}/[0-9a-f-]{36}\\.mp4$`)),
       }),
     );
   });

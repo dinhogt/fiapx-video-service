@@ -77,9 +77,7 @@ export class HousekeepingJob implements OnModuleInit, OnModuleDestroy {
           }),
         ]);
 
-        this.logger.log(
-          `Housekeeping deleted outbox=${outbox.count} inbox=${inbox.count}`,
-        );
+        this.logger.log(`Housekeeping deleted outbox=${outbox.count} inbox=${inbox.count}`);
         return { outboxDeleted: outbox.count, inboxDeleted: inbox.count };
       } finally {
         try {

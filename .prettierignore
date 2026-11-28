@@ -6,3 +6,8 @@ node_modules
 .yarn
 yarn.lock
 prisma/migrations
+spec-skills-lib
+docs
+observability
+features
+test/helpers/.integration-runtime.json

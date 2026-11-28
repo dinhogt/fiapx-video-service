@@ -50,10 +50,7 @@ export class ExpirePendingUploadsJob implements OnModuleInit, OnModuleDestroy {
     }
     this.running = true;
     try {
-      const locked = await tryAdvisoryLock(
-        this.prisma,
-        ADVISORY_LOCK_KEYS.EXPIRE_PENDING_UPLOADS,
-      );
+      const locked = await tryAdvisoryLock(this.prisma, ADVISORY_LOCK_KEYS.EXPIRE_PENDING_UPLOADS);
       if (!locked) {
         return 0;
       }

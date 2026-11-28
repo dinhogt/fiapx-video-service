@@ -14,13 +14,18 @@ import {
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiExtraModels,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ConfirmVideoUseCase } from '../../application/confirm-video.use-case';
-import {
-  CreateVideoUseCase,
-  mapCreateVideoError,
-} from '../../application/create-video.use-case';
+import { CreateVideoUseCase, mapCreateVideoError } from '../../application/create-video.use-case';
 import { DownloadVideoUseCase } from '../../application/download-video.use-case';
 import { GetVideoUseCase } from '../../application/get-video.use-case';
 import { ListVideosUseCase } from '../../application/list-videos.use-case';
@@ -28,6 +33,15 @@ import type { VideoEnv } from '../../infrastructure/config/env';
 import { APP_ENV_CONFIG } from '../../infrastructure/config/tokens';
 import type { AuthenticatedRequest } from '../../shared/jwt-auth';
 import { CORRELATION_HEADER, readCorrelationId } from './correlation.middleware';
+import {
+  ConfirmVideoDto,
+  CreateVideoBodyDto,
+  CreatedVideoDto,
+  DownloadVideoDto,
+  ProblemDetailsDto,
+  VideoListDto,
+  VideoViewDto,
+} from './dto/video.dto';
 import { buildTraceparent } from './traceparent';
 
 const createVideoBodySchema = z.object({
@@ -44,6 +58,9 @@ const listQuerySchema = z.object({
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+@ApiTags('videos')
+@ApiBearerAuth('bearer')
+@ApiExtraModels(ProblemDetailsDto)
 @Controller('videos')
 export class VideosController {
   constructor(
@@ -57,6 +74,11 @@ export class VideosController {
 
   @Post()
   @HttpCode(201)
+  @ApiOperation({ summary: 'Inicia upload pré-assinado (PENDING_UPLOAD)' })
+  @ApiBody({ type: CreateVideoBodyDto })
+  @ApiResponse({ status: 201, type: CreatedVideoDto })
+  @ApiResponse({ status: 400, type: ProblemDetailsDto })
+  @ApiResponse({ status: 401, type: ProblemDetailsDto })
   async create(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
     const userId = req.user?.sub;
     if (!userId) {
@@ -96,6 +118,10 @@ export class VideosController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'Lista vídeos do usuário (cursor)' })
+  @ApiResponse({ status: 200, type: VideoListDto })
+  @ApiResponse({ status: 400, type: ProblemDetailsDto })
+  @ApiResponse({ status: 401, type: ProblemDetailsDto })
   async list(@Query() query: unknown, @Req() req: AuthenticatedRequest) {
     const userId = req.user?.sub;
     if (!userId) {
@@ -130,6 +156,12 @@ export class VideosController {
   }
 
   @Get(':id/download')
+  @ApiOperation({ summary: 'URL pré-assinada de download do zip (COMPLETED)' })
+  @ApiResponse({ status: 200, type: DownloadVideoDto })
+  @ApiResponse({ status: 401, type: ProblemDetailsDto })
+  @ApiResponse({ status: 404, type: ProblemDetailsDto })
+  @ApiResponse({ status: 409, type: ProblemDetailsDto })
+  @ApiResponse({ status: 410, type: ProblemDetailsDto })
   async download(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const userId = req.user?.sub;
     if (!userId) {
@@ -151,6 +183,10 @@ export class VideosController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Detalhe do vídeo (dono)' })
+  @ApiResponse({ status: 200, type: VideoViewDto })
+  @ApiResponse({ status: 401, type: ProblemDetailsDto })
+  @ApiResponse({ status: 404, type: ProblemDetailsDto })
   async getById(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const userId = req.user?.sub;
     if (!userId) {
@@ -169,6 +205,11 @@ export class VideosController {
 
   @Post(':id/confirm')
   @HttpCode(202)
+  @ApiOperation({ summary: 'Confirma upload, enfileira video.process (outbox)' })
+  @ApiResponse({ status: 202, type: ConfirmVideoDto })
+  @ApiResponse({ status: 401, type: ProblemDetailsDto })
+  @ApiResponse({ status: 404, type: ProblemDetailsDto })
+  @ApiResponse({ status: 409, type: ProblemDetailsDto })
   async confirm(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const userId = req.user?.sub;
     if (!userId) {

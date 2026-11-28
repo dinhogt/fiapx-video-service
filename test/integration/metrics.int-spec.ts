@@ -8,11 +8,7 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { loadEnv } from '../../src/infrastructure/config/env';
 import { ProblemDetailsFilter } from '../../src/interfaces/http/problem-details.filter';
-
-const DATABASE_URL =
-  process.env.DATABASE_URL ??
-  'postgresql://video_svc:change-me@localhost:5432/fiapx?schema=video&connection_limit=5&sslmode=disable';
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
+import { applyIntegrationEnv } from '../helpers/integration-infra';
 
 async function startJwksServer(jwk: object): Promise<{ server: Server; url: string }> {
   const server = createServer((req, res) => {
@@ -40,21 +36,14 @@ async function bootApp(jwksUrl: string): Promise<NestExpressApplication> {
     APP_ENV: 'test',
     PORT: '3002',
     LOG_LEVEL: 'silent',
-    DATABASE_URL,
-    REDIS_URL,
-    AWS_REGION: 'us-east-1',
-    AWS_ENDPOINT: 'http://localhost:4566',
-    AWS_ACCESS_KEY_ID: 'test',
-    AWS_SECRET_ACCESS_KEY: 'test',
-    OTEL_SERVICE_NAME: 'video-service',
-    JWT_ISSUER: 'http://issuer.test',
-    JWT_AUDIENCE: 'fiapx-api',
+    AWS_REGION: process.env.AWS_REGION ?? 'us-east-1',
+    AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID ?? 'test',
+    AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY ?? 'test',
+    OTEL_SERVICE_NAME: process.env.OTEL_SERVICE_NAME ?? 'video-service',
+    JWT_ISSUER: process.env.JWT_ISSUER ?? 'http://issuer.test',
+    JWT_AUDIENCE: process.env.JWT_AUDIENCE ?? 'fiapx-api',
     JWKS_URL: jwksUrl,
-    TRUST_GATEWAY_IP: 'false',
-    S3_BUCKET: 'fiapx-local-videos',
-    S3_PUBLIC_ENDPOINT: 'http://localhost:4566',
-    VIDEO_PROCESS_QUEUE_URL: 'http://localhost:4566/000000000000/fiapx-local-video-process',
-    VIDEO_STATUS_QUEUE_URL: 'http://localhost:4566/000000000000/fiapx-local-video-status-updates',
+    TRUST_GATEWAY_IP: process.env.TRUST_GATEWAY_IP ?? 'false',
   });
 
   const env = loadEnv();
@@ -82,10 +71,21 @@ describe('GET /metrics (F3.10 / ADR-011)', () => {
     jwk.use = 'sig';
     const started = await startJwksServer(jwk);
     jwksServer = started.server;
+    const infra = await applyIntegrationEnv({
+      NODE_ENV: 'test',
+      APP_ENV: 'test',
+      PORT: '3002',
+      LOG_LEVEL: 'silent',
+      OTEL_SERVICE_NAME: 'video-service',
+      JWT_ISSUER: process.env.JWT_ISSUER ?? 'http://issuer.test',
+      JWT_AUDIENCE: 'fiapx-api',
+      JWKS_URL: started.url,
+      TRUST_GATEWAY_IP: 'false',
+    });
     app = await bootApp(started.url);
-    prisma = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
+    prisma = new PrismaClient({ datasources: { db: { url: infra.databaseUrl } } });
     await prisma.$connect();
-  }, 60_000);
+  }, 120_000);
 
   afterAll(async () => {
     await prisma?.$disconnect();

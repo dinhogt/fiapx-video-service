@@ -56,7 +56,7 @@ jobs:
         run: |
           echo "$NPM_TOKEN" > /tmp/npm_token
           docker buildx build --secret id=npm_token,src=/tmp/npm_token -t $SERVICE:${{ github.sha }} --load .
-      - uses: aquasecurity/trivy-action@b6640a8c655c7cada75f0011ce73f9a27bc16b98 # v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.SERVICE }}:${{ github.sha }}
           severity: CRITICAL,HIGH

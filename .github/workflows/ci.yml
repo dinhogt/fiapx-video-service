@@ -38,6 +38,7 @@ jobs:
         with: { node-version: 22 }
       # - run: sudo apt-get update && sudo apt-get install -y ffmpeg   # SOMENTE no worker (E-06)
       - run: corepack enable && yarn install --immutable
+      - run: yarn workspace @dinhogt/fiapx-contracts build
       - run: yarn lint && yarn format:check && yarn depcruise
       - run: yarn test:cov # unit + integration (Testcontainers), gate de 80%
       - run: yarn build

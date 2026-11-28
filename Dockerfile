@@ -10,7 +10,7 @@ RUN --mount=type=secret,id=npm_token NPM_TOKEN=$(cat /run/secrets/npm_token 2>/d
 COPY tsconfig*.json nest-cli.json ./
 COPY prisma ./prisma
 COPY src ./src
-RUN yarn prisma generate && yarn build && yarn workspaces focus --production
+RUN yarn workspace @dinhogt/fiapx-contracts build && yarn prisma generate && yarn build && yarn workspaces focus --production
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production

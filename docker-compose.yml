@@ -227,9 +227,12 @@ services:
     working_dir: /app
     volumes:
       - ../fiapx-notification-service:/app
-    command: ['bash', '-lc', 'corepack enable && yarn prisma migrate deploy']
+    # Reinstala deps no Linux (engines do Prisma) e aplica migrações (F5.1)
+    command:
+      ['bash', '-lc', 'corepack enable && yarn install --immutable && yarn prisma migrate deploy']
     environment:
       DATABASE_URL: postgresql://notification_svc:change-me@postgres:5432/fiapx?schema=notification&connection_limit=3&sslmode=disable
+      NPM_TOKEN: ${NPM_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

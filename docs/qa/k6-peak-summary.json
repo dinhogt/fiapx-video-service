@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-12-02T13:02:20.327Z",
+  "criterion": "AC-70",
+  "scenario": {
+    "vus": 50,
+    "iterations": 50,
+    "authBaseUrl": "http://localhost:3001",
+    "videoBaseUrl": "http://localhost:3002",
+    "videoFile": "../fixtures/sample-5s.mp4",
+    "fps": 1,
+    "requireFinal": true
+  },
+  "results": {
+    "completed": 50,
+    "failed": 0,
+    "stuckQueued": 0,
+    "finalOkRate": 1,
+    "allTerminal": true,
+    "zeroQueued": true
+  },
+  "rawThresholds": {}
+}

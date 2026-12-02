@@ -27,6 +27,16 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
     },
+    rules: {
+      // V2.5 — só $queryRaw tagged; proíbe concatenação insegura
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='$queryRawUnsafe']",
+          message: 'Use $queryRaw`…` (tagged template). $queryRawUnsafe é proibido (V2.5).',
+        },
+      ],
+    },
   },
   prettier,
 );

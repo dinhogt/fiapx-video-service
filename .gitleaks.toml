@@ -1,0 +1,9 @@
+# Allowlist de exemplos versionados (valores fictícios / placeholders).
+title = "fiapx-video-service"
+
+[allowlist]
+description = "Arquivos de exemplo e fixtures sem segredo real"
+paths = [
+  '''(^|/)\.env(\.[A-Za-z0-9_-]+)?\.example$''',
+  '''(^|/)docs/postman/.*\.json$''',
+]

@@ -1,0 +1,92 @@
+# E-01 / F6.2 — E2E Cucumber contra o compose local.
+# Checkout dos repos irmãos públicos em ../ (auth, worker, notification, infra).
+# Actions fixadas por SHA (T-12).
+name: e2e
+
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  NPM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Sibling refs: develop (stack estável). O PR altera só o video-service.
+  SIBLING_REF: develop
+
+jobs:
+  cucumber:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: fiapx-video-service
+    steps:
+      - name: Checkout video-service
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: fiapx-video-service
+
+      - name: Checkout fiapx-auth-service
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: dinhogt/fiapx-auth-service
+          ref: ${{ env.SIBLING_REF }}
+          path: fiapx-auth-service
+
+      - name: Checkout fiapx-video-worker
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: dinhogt/fiapx-video-worker
+          ref: ${{ env.SIBLING_REF }}
+          path: fiapx-video-worker
+
+      - name: Checkout fiapx-notification-service
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: dinhogt/fiapx-notification-service
+          ref: ${{ env.SIBLING_REF }}
+          path: fiapx-notification-service
+
+      - name: Checkout fiapx-infra
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: dinhogt/fiapx-infra
+          ref: ${{ env.SIBLING_REF }}
+          path: fiapx-infra
+
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: corepack enable && yarn install --immutable
+
+      - name: Generate ephemeral JWT key for compose
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/jwt.pem
+          {
+            echo "JWT_KID=ci-e2e-1"
+            # PEM em uma linha com \n (compose/auth leem JWT_PRIVATE_KEY_PEM assim)
+            echo "JWT_PRIVATE_KEY_PEM=$(awk 'NF {printf "%s\\n", $0}' /tmp/jwt.pem)"
+          } >> .env
+          rm -f /tmp/jwt.pem
+
+      - name: Run e2e (compose infra + Cucumber)
+        run: make e2e
+        env:
+          # Placeholders F6.1: apps/TTL/worker ficam pending até E2E_*_READY=1
+          E2E_APPS_READY: ${{ vars.E2E_APPS_READY }}
+          E2E_SHORT_TTL_READY: ${{ vars.E2E_SHORT_TTL_READY }}
+          E2E_WORKER_PARALLEL_READY: ${{ vars.E2E_WORKER_PARALLEL_READY }}
+          E2E_ACCESS_TTL_WAIT_SECONDS: ${{ vars.E2E_ACCESS_TTL_WAIT_SECONDS }}
+          E2E_IDLE_TTL_WAIT_SECONDS: ${{ vars.E2E_IDLE_TTL_WAIT_SECONDS }}
+          E2E_ABSOLUTE_TTL_WAIT_SECONDS: ${{ vars.E2E_ABSOLUTE_TTL_WAIT_SECONDS }}
+
+      - name: Compose logs on failure
+        if: failure()
+        run: docker compose logs --tail=200

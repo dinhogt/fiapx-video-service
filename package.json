@@ -24,7 +24,8 @@
     "prisma": "prisma",
     "prisma:generate": "prisma generate",
     "prisma:migrate:deploy": "prisma migrate deploy",
-    "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts"
+    "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts",
+    "e2e": "cucumber-js --config cucumber.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
@@ -56,6 +57,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cucumber/cucumber": "^11.3.0",
     "@eslint/js": "^9.39.1",
     "@nestjs/cli": "^11.0.10",
     "@nestjs/schematics": "^11.0.7",

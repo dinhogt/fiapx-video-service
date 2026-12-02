@@ -23,16 +23,14 @@ ps:
 queues:
 	$(COMPOSE) exec -T localstack awslocal sqs list-queues
 
-## E2E Cucumber (features preenchidas nas tarefas F2–F5)
+## E2E Cucumber (F6.1). Dependências: preencher `.env.e2e` (ver `.env.e2e.example`).
+## Profile apps / TTL curto / worker paralelo ficam pending até as flags E2E_*_READY=1.
 e2e: up
-	@echo "Rodando verificação de infra (Cucumber completo chega com os AC)."
+	@echo "Verificando infra LocalStack (filas)…"
 	@$(COMPOSE) exec -T localstack awslocal sqs list-queues | tee /tmp/fiapx-queues.txt
 	@grep -c 'fiapx-local-' /tmp/fiapx-queues.txt | awk '{ if ($$1 < 8) { print "esperava ≥ 8 filas, achou " $$1; exit 1 } }'
-	@if [ -f package.json ] && yarn -s cucumber-js --version >/dev/null 2>&1 && [ -n "$$(find features -name '*.feature' 2>/dev/null)" ]; then \
-		yarn cucumber-js; \
-	else \
-		echo "Sem features Cucumber ainda — gate de infra OK."; \
-	fi
+	@set -a; [ -f .env.e2e ] && . ./.env.e2e; set +a; \
+	yarn e2e
 
 ## Copia fixture para o bucket local (uso futuro em demos)
 seed-video: up

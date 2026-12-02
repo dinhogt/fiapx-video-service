@@ -1,0 +1,445 @@
+{
+  "info": {
+    "name": "FIAP X Video Processor",
+    "description": "Demo D08: register → login → create → presigned POST → confirm → poll → download.\nPré-request renova o access token via /auth/refresh quando perto de expirar (D17).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const refreshToken = pm.collectionVariables.get('refreshToken');",
+          "const accessToken = pm.collectionVariables.get('accessToken');",
+          "const expiresAt = Number(pm.collectionVariables.get('accessExpiresAt') || 0);",
+          "const skewMs = 30_000;",
+          "const needsRefresh = Boolean(refreshToken) && (!accessToken || Date.now() >= expiresAt - skewMs);",
+          "const path = (pm.request.url && pm.request.url.getPath && pm.request.url.getPath()) || '';",
+          "const isAuthPublic = /\\/auth\\/(register|login|refresh)/.test(path);",
+          "if (!needsRefresh || isAuthPublic) { return; }",
+          "",
+          "const authBase = (pm.environment.get('authBaseUrl') || '').replace(/\\/$/, '');",
+          "pm.sendRequest({",
+          "  url: authBase + '/auth/refresh',",
+          "  method: 'POST',",
+          "  header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "  body: { mode: 'raw', raw: JSON.stringify({ refreshToken }) }",
+          "}, function (err, res) {",
+          "  if (err || !res || res.code !== 200) {",
+          "    console.warn('refresh automático falhou', err || (res && res.code));",
+          "    return;",
+          "  }",
+          "  const body = res.json();",
+          "  pm.collectionVariables.set('accessToken', body.accessToken);",
+          "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+          "  const ttlSec = Number(body.expiresIn || 900);",
+          "  pm.collectionVariables.set('accessExpiresAt', String(Date.now() + ttlSec * 1000));",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "accessExpiresAt", "value": "0" },
+    { "key": "userEmail", "value": "" },
+    { "key": "userName", "value": "Newman Demo" },
+    { "key": "videoId", "value": "" },
+    { "key": "uploadUrl", "value": "" },
+    { "key": "uploadFieldsJson", "value": "{}" },
+    { "key": "pollAttempt", "value": "0" },
+    { "key": "downloadUrl", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 8);",
+                  "const email = 'newman.' + stamp + '@fiapx.local';",
+                  "pm.collectionVariables.set('userEmail', email);",
+                  "pm.collectionVariables.set('userName', 'Newman ' + stamp);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-10 register 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.not.have.property('password');",
+                  "  pm.expect(body.email).to.eql(pm.collectionVariables.get('userEmail'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{userName}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{authBaseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('login 200 TokenPair', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.refreshToken).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+                  "  const ttlSec = Number(body.expiresIn || 900);",
+                  "  pm.collectionVariables.set('accessExpiresAt', String(Date.now() + ttlSec * 1000));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{authBaseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Refresh",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-14 refresh rotaciona tokens', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  const previous = pm.collectionVariables.get('refreshToken');",
+                  "  pm.expect(body.refreshToken).to.be.a('string').and.not.eql(previous);",
+                  "  pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+                  "  const ttlSec = Number(body.expiresIn || 900);",
+                  "  pm.collectionVariables.set('accessExpiresAt', String(Date.now() + ttlSec * 1000));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{authBaseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /auth/me 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.email).to.eql(pm.collectionVariables.get('userEmail'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{authBaseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Upload e processamento",
+      "item": [
+        {
+          "name": "Create video",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /videos 201 PENDING_UPLOAD', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('PENDING_UPLOAD');",
+                  "  pm.expect(body.upload.method).to.eql('POST');",
+                  "  pm.collectionVariables.set('videoId', body.videoId);",
+                  "  pm.collectionVariables.set('uploadUrl', body.upload.url);",
+                  "  pm.collectionVariables.set('uploadFieldsJson', JSON.stringify(body.upload.fields));",
+                  "  pm.collectionVariables.set('pollAttempt', '0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"{{videoFileName}}\",\n  \"sizeBytes\": {{videoSizeBytes}},\n  \"contentType\": \"video/mp4\",\n  \"fps\": {{fps}}\n}"
+            },
+            "url": "{{videoBaseUrl}}/videos"
+          }
+        },
+        {
+          "name": "Upload S3 (presigned POST)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const fields = JSON.parse(pm.collectionVariables.get('uploadFieldsJson') || '{}');",
+                  "const filePath = pm.environment.get('videoFilePath') || 'test/fixtures/sample-5s.mp4';",
+                  "const formdata = Object.keys(fields).map((key) => ({",
+                  "  key,",
+                  "  value: String(fields[key]),",
+                  "  type: 'text'",
+                  "}));",
+                  "formdata.push({ key: 'file', type: 'file', src: filePath });",
+                  "pm.request.method = 'POST';",
+                  "pm.request.url = pm.collectionVariables.get('uploadUrl');",
+                  "pm.request.body.update({ mode: 'formdata', formdata });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('upload S3 2xx/204', function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            },
+            "url": "http://localhost:4566/placeholder"
+          }
+        },
+        {
+          "name": "Confirm upload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AC-21 confirm 202 QUEUED', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('QUEUED');",
+                  "  pm.expect(body.videoId).to.eql(pm.collectionVariables.get('videoId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{videoBaseUrl}}/videos/{{videoId}}/confirm"
+          }
+        },
+        {
+          "name": "Poll video status",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const attempt = Number(pm.collectionVariables.get('pollAttempt') || 0);",
+                  "if (attempt > 0) {",
+                  "  const wait = Number(pm.environment.get('pollIntervalMs') || 2000);",
+                  "  const until = Date.now() + wait;",
+                  "  while (Date.now() < until) { /* busy wait for newman */ }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requireCompleted = String(pm.environment.get('requireCompleted') || 'false') === 'true';",
+                  "const terminals = String(pm.environment.get('terminalStatuses') || 'COMPLETED,FAILED')",
+                  "  .split(',')",
+                  "  .map((s) => s.trim())",
+                  "  .filter(Boolean);",
+                  "const maxAttempts = Number(pm.environment.get('pollMaxAttempts') || 60);",
+                  "let attempt = Number(pm.collectionVariables.get('pollAttempt') || 0) + 1;",
+                  "pm.collectionVariables.set('pollAttempt', String(attempt));",
+                  "",
+                  "pm.test('GET /videos/:id 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const status = body.status;",
+                  "console.log('poll', attempt, status);",
+                  "",
+                  "const done = terminals.includes(status);",
+                  "if (!done && attempt < maxAttempts) {",
+                  "  pm.execution.setNextRequest('Poll video status');",
+                  "  return;",
+                  "}",
+                  "",
+                  "pm.test('status atingiu conjunto esperado', function () {",
+                  "  pm.expect(terminals, 'status=' + status).to.include(status);",
+                  "});",
+                  "",
+                  "if (requireCompleted) {",
+                  "  pm.test('requireCompleted → COMPLETED', function () {",
+                  "    pm.expect(status).to.eql('COMPLETED');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{videoBaseUrl}}/videos/{{videoId}}"
+          }
+        },
+        {
+          "name": "List videos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /videos 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.items).to.be.an('array');",
+                  "  const id = pm.collectionVariables.get('videoId');",
+                  "  pm.expect(body.items.some((v) => v.videoId === id)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{videoBaseUrl}}/videos?limit=20"
+          }
+        },
+        {
+          "name": "Download zip",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (String(pm.environment.get('requireCompleted') || 'false') !== 'true') {",
+                  "  console.log('Download opcional (requireCompleted=false) — pulando asserts fortes');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requireCompleted = String(pm.environment.get('requireCompleted') || 'false') === 'true';",
+                  "if (!requireCompleted && pm.response.code === 409) {",
+                  "  pm.test('download 409 aceitável sem worker', function () {",
+                  "    pm.expect(pm.response.code).to.eql(409);",
+                  "  });",
+                  "  return;",
+                  "}",
+                  "pm.test('AC-50 download 200 URL', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.url).to.be.a('string').and.match(/^https?:\\/\\//);",
+                  "  pm.collectionVariables.set('downloadUrl', body.url);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{videoBaseUrl}}/videos/{{videoId}}/download"
+          }
+        }
+      ]
+    }
+  ]
+}

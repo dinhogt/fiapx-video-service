@@ -25,7 +25,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts",
-    "e2e": "cucumber-js --config cucumber.cjs"
+    "e2e": "cucumber-js --config cucumber.cjs",
+    "newman": "newman run docs/postman/fiapx-video.postman_collection.json -e docs/postman/local.postman_environment.json --working-dir . --delay-request 200"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
@@ -73,6 +74,7 @@
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "jest": "^29.7.0",
+    "newman": "^6.2.1",
     "pg": "^8.23.1",
     "prettier": "^3.6.2",
     "prisma": "^6.19.0",

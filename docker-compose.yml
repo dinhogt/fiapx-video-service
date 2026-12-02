@@ -304,6 +304,8 @@ services:
       OTEL_SERVICE_NAME: video-service
       DATABASE_URL: postgresql://video_svc:change-me@postgres:5432/fiapx?schema=video&connection_limit=5&sslmode=disable
       REDIS_URL: redis://redis:6379
+      # JWKS interno (container); issuer continua localhost p/ tokens do host/Postman
+      JWKS_URL: http://auth-service:3000/.well-known/jwks.json
       S3_BUCKET: fiapx-local-videos
       S3_ENDPOINT: http://localstack:4566
       S3_PUBLIC_ENDPOINT: http://localhost:4566
